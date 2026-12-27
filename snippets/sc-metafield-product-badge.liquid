@@ -1,0 +1,57 @@
+{%- comment -%}
+  StoreCaliber Zero-Bloat Snippet: Null-Safe Metafield Product Badge
+  Compatible with: Shopify Dawn v16.2+, Horizon & Online Store 2.0
+  Guide: https://storecaliber.com/shopify-liquid-error-handling-null-safe-metafields/
+
+  Usage (inside card-product.liquid or main-product.liquid):
+    {% render 'sc-metafield-product-badge', product: card_product %}
+
+  Metafield definition (Shopify Admin -> Settings -> Custom data -> Products):
+  - Namespace & key: custom.badge (Single line text)
+  - Optional tone:   custom.badge_tone (Single line text: "accent" | "neutral" | "alert")
+{%- endcomment -%}
+
+{%- if product != blank -%}
+  {%- assign sc_badge_text = product.metafields.custom.badge.value | default: '' | strip -%}
+  {%- assign sc_badge_tone = product.metafields.custom.badge_tone.value | default: 'accent' | downcase | strip -%}
+
+  {%- if sc_badge_text != blank -%}
+    {%- case sc_badge_tone -%}
+      {%- when 'alert' -%}
+        {%- assign sc_tone_class = 'sc-badge--alert' -%}
+      {%- when 'neutral' -%}
+        {%- assign sc_tone_class = 'sc-badge--neutral' -%}
+      {%- else -%}
+        {%- assign sc_tone_class = 'sc-badge--accent' -%}
+    {%- endcase -%}
+
+    <span class="sc-badge {{ sc_tone_class }}">
+      {{ sc_badge_text | escape }}
+    </span>
+
+    <style>
+      .sc-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+      }
+      /* WCAG 2.2 AA (>= 4.5:1) verified color pairs */
+      .sc-badge--accent {
+        background: #065f46;
+        color: #ffffff;
+      }
+      .sc-badge--neutral {
+        background: #1e293b;
+        color: #ffffff;
+      }
+      .sc-badge--alert {
+        background: #991b1b;
+        color: #ffffff;
+      }
+    </style>
+  {%- endif -%}
+{%- endif -%}
