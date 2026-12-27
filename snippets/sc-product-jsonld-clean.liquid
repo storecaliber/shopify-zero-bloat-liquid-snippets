@@ -1,0 +1,75 @@
+{%- comment -%}
+  StoreCaliber Zero-Bloat Snippet: Conflict-Free Product JSON-LD Schema
+  Compatible with: Shopify Dawn v16.2+, Horizon & Online Store 2.0
+  Guide: https://storecaliber.com/shopify-product-schema-offershippingdetails-merchantreturnpolicy/
+
+  Usage (inside sections/main-product.liquid — disable duplicate theme schema first):
+    {% render 'sc-product-jsonld-clean',
+      product: product,
+      return_days: 30,
+      free_shipping_country: 'US'
+    %}
+
+  Notes:
+  - Uses Shopify's native `cart.currency.iso_code`, `selected_or_first_available_variant`,
+    and valid Schema.org enum `MerchantReturnFiniteReturnWindow`.
+  - Keep JSON-LD 1:1 aligned with visible product title, price, currency, and availability.
+{%- endcomment -%}
+
+{%- if product != blank -%}
+  {%- assign sc_variant = product.selected_or_first_available_variant -%}
+  {%- assign sc_return_days = return_days | default: 30 | plus: 0 -%}
+  {%- assign sc_ship_country = free_shipping_country | default: localization.country.iso_code | default: 'US' | upcase -%}
+  {%- assign sc_availability = 'https://schema.org/OutOfStock' -%}
+  {%- if sc_variant.available -%}
+    {%- assign sc_availability = 'https://schema.org/InStock' -%}
+  {%- endif -%}
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "@id": {{ shop.url | append: product.url | append: '#product' | json }},
+      "name": {{ product.title | json }},
+      "url": {{ shop.url | append: product.url | json }},
+      {%- if product.featured_media != blank -%}
+      "image": [
+        {{ product.featured_media | image_url: width: 1200 | prepend: 'https:' | json }}
+      ],
+      {%- endif -%}
+      "description": {{ product.description | strip_html | truncate: 320 | json }},
+      {%- if sc_variant.sku != blank -%}
+      "sku": {{ sc_variant.sku | json }},
+      {%- endif -%}
+      {%- if sc_variant.barcode != blank -%}
+      "gtin": {{ sc_variant.barcode | json }},
+      {%- endif -%}
+      "brand": {
+        "@type": "Brand",
+        "name": {{ product.vendor | default: shop.name | json }}
+      },
+      "offers": {
+        "@type": "Offer",
+        "url": {{ shop.url | append: sc_variant.url | json }},
+        "priceCurrency": {{ cart.currency.iso_code | json }},
+        "price": {{ sc_variant.price | divided_by: 100.0 | json }},
+        "itemCondition": "https://schema.org/NewCondition",
+        "availability": {{ sc_availability | json }},
+        "shippingDetails": {
+          "@type": "OfferShippingDetails",
+          "shippingDestination": {
+            "@type": "DefinedRegion",
+            "addressCountry": {{ sc_ship_country | json }}
+          }
+        },
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": {{ sc_ship_country | json }},
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": {{ sc_return_days | json }},
+          "returnMethod": "https://schema.org/ReturnByMail"
+        }
+      }
+    }
+  </script>
+{%- endif -%}
