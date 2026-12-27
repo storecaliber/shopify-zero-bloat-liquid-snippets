@@ -1,0 +1,139 @@
+{%- comment -%}
+  StoreCaliber Zero-Bloat Snippet: Lightweight Sticky Add-to-Cart Bar
+  Compatible with: Shopify Dawn v16.2+, Horizon & Online Store 2.0
+  Guide: https://storecaliber.com/shopify-sticky-add-to-cart-without-app/
+
+  Usage (inside sections/main-product.liquid):
+    {% render 'sc-sticky-add-to-cart', product: product, product_form_id: product_form_id %}
+
+  Notes:
+  - Fixed bottom bar uses transform/opacity only (zero CLS).
+  - IntersectionObserver reveals the bar only after the primary buy button scrolls out of view.
+  - Submits the existing native Dawn product form so variant IDs, selling plans, and Cart Drawer stay 100% synced.
+{%- endcomment -%}
+
+{%- if product != blank -%}
+  {%- assign sc_variant = product.selected_or_first_available_variant -%}
+  <div
+    id="sc-sticky-atc"
+    class="sc-sticky-atc"
+    aria-hidden="true"
+    data-form-id="{{ product_form_id | escape }}"
+  >
+    <div class="sc-sticky-atc__inner">
+      <div class="sc-sticky-atc__meta">
+        <span class="sc-sticky-atc__title">{{ product.title | escape }}</span>
+        <span class="sc-sticky-atc__price" data-sc-sticky-price>{{ sc_variant.price | money }}</span>
+      </div>
+      <button
+        type="button"
+        class="sc-sticky-atc__btn"
+        data-sc-sticky-submit
+        {% unless sc_variant.available %}disabled{% endunless %}
+      >
+        {%- if sc_variant.available -%}
+          {{ 'products.product.add_to_cart' | t }}
+        {%- else -%}
+          {{ 'products.product.sold_out' | t }}
+        {%- endif -%}
+      </button>
+    </div>
+  </div>
+
+  <style>
+    .sc-sticky-atc {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .sc-sticky-atc.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sc-sticky-atc__inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sc-sticky-atc__meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .sc-sticky-atc__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sc-sticky-atc__price {
+      font-size: 13px;
+      color: #334155;
+    }
+    .sc-sticky-atc__btn {
+      flex-shrink: 0;
+      padding: 11px 20px;
+      border: 0;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sc-sticky-atc__btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .sc-sticky-atc__btn:focus-visible {
+      outline: 2px solid #059669;
+      outline-offset: 2px;
+    }
+  </style>
+
+  <script>
+    (function () {
+      const bar = document.getElementById('sc-sticky-atc');
+      if (!bar || !('IntersectionObserver' in window)) return;
+      const formId = bar.getAttribute('data-form-id');
+      const form = formId ? document.getElementById(formId) : document.querySelector('form[action*="/cart/add"]');
+      const mainBtn = form ? form.querySelector('[type="submit"]') : null;
+      const stickyBtn = bar.querySelector('[data-sc-sticky-submit]');
+      if (!form || !mainBtn || !stickyBtn) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const outOfView = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+          bar.classList.toggle('is-visible', outOfView);
+          bar.setAttribute('aria-hidden', String(!outOfView));
+        },
+        { threshold: 0 }
+      );
+      observer.observe(mainBtn);
+
+      stickyBtn.addEventListener('click', () => {
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit(mainBtn);
+        } else {
+          mainBtn.click();
+        }
+      });
+    })();
+  </script>
+{%- endif -%}
