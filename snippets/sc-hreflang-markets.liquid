@@ -1,0 +1,35 @@
+{%- comment -%}
+  StoreCaliber Zero-Bloat Snippet: Shopify Markets International Hreflang + x-default
+  Compatible with: Shopify Dawn v16.2+, Horizon & Online Store 2.0
+  Tool:  https://storecaliber.com/hreflang-generator/
+  Guide: https://storecaliber.com/shopify-hreflang-setup-international-seo/
+
+  Usage (inside <head> of layout/theme.liquid):
+    {% render 'sc-hreflang-markets', default_origin: 'https://yourstore.com' %}
+
+  IMPORTANT:
+  - Shopify Markets emits default hreflang tags via `content_for_header` on standard
+    domain/subfolder setups. Inspect rendered <head> on a duplicate theme before
+    enabling custom overrides so you never output duplicate alternate tags.
+  - Uses valid ISO 639-1 + ISO 3166-1 alpha-2 codes (e.g., en-GB, never en-UK).
+{%- endcomment -%}
+
+{%- assign sc_default_origin = default_origin | default: shop.url | remove_last: '/' -%}
+{%- assign sc_clean_path = request.path -%}
+
+{%- if request.page_type != 'search' and request.page_type != '404' -%}
+  <link rel="canonical" href="{{ canonical_url }}">
+
+  {%- if localization.available_languages.size > 1 or localization.available_countries.size > 1 -%}
+    {%- assign sc_lang = localization.language.iso_code | downcase -%}
+    {%- for country in localization.available_countries -%}
+      {%- assign sc_cc = country.iso_code | upcase -%}
+      {%- assign sc_hreflang = sc_lang | append: '-' | append: sc_cc -%}
+      {%- if country.market.metafields.custom.market_origin.value != blank -%}
+        {%- assign sc_market_origin = country.market.metafields.custom.market_origin.value | remove_last: '/' -%}
+        <link rel="alternate" hreflang="{{ sc_hreflang }}" href="{{ sc_market_origin }}{{ sc_clean_path }}">
+      {%- endif -%}
+    {%- endfor -%}
+    <link rel="alternate" hreflang="x-default" href="{{ sc_default_origin }}{{ sc_clean_path }}">
+  {%- endif -%}
+{%- endif -%}
