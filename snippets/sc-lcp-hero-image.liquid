@@ -1,0 +1,60 @@
+{%- comment -%}
+  StoreCaliber Zero-Bloat Snippet: LCP Hero Image (section.index Pattern)
+  Compatible with: Shopify Dawn v16.2+, Horizon & Online Store 2.0
+  Guide: https://storecaliber.com/shopify-liquid-section-index-eager-hero-lazy-loading/
+
+  Usage:
+    {% render 'sc-lcp-hero-image',
+      image: section.settings.image,
+      section_index: section.index,
+      sizes: '100vw',
+      widths: '375, 550, 750, 1100, 1500, 1920',
+      class: 'sc-hero-img'
+    %}
+
+  Notes:
+  - Automatically loads above-the-fold sections (section.index <= 2) eagerly with
+    fetchpriority="high" and preload: true.
+  - Automatically lazy-loads sections further down the page (section.index > 2).
+  - Null-safe: outputs nothing if `image` is blank.
+{%- endcomment -%}
+
+{%- if image != blank -%}
+  {%- assign sc_sizes = sizes | default: '100vw' -%}
+  {%- assign sc_widths = widths | default: '375, 550, 750, 1100, 1500, 1920' -%}
+  {%- assign sc_class = class | default: '' -%}
+  {%- assign sc_alt = alt | default: image.alt | default: '' | escape -%}
+  {%- assign sc_is_above_fold = false -%}
+
+  {%- if section_index != blank and section_index <= 2 -%}
+    {%- assign sc_is_above_fold = true -%}
+  {%- endif -%}
+
+  {%- if sc_is_above_fold -%}
+    {{
+      image
+      | image_url: width: 1920
+      | image_tag:
+        widths: sc_widths,
+        sizes: sc_sizes,
+        class: sc_class,
+        alt: sc_alt,
+        loading: 'eager',
+        fetchpriority: 'high',
+        decoding: 'sync',
+        preload: true
+    }}
+  {%- else -%}
+    {{
+      image
+      | image_url: width: 1920
+      | image_tag:
+        widths: sc_widths,
+        sizes: sc_sizes,
+        class: sc_class,
+        alt: sc_alt,
+        loading: 'lazy',
+        decoding: 'async'
+    }}
+  {%- endif -%}
+{%- endif -%}
